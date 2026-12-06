@@ -10,6 +10,21 @@ function check(value, message) {
   if (!value) throw new Error(message);
 }
 
+const routerManifest = JSON.parse(
+  fs.readFileSync(
+    path.join(root, 'node_modules/expo-router/package.json'),
+    'utf8'
+  )
+);
+
+if (
+  !routerManifest.dependencies?.['query-string'] &&
+  !routerManifest.optionalDependencies?.['query-string']
+) {
+  console.log('Query-string compatibility patch not needed for this expo-router version.');
+  process.exit(0);
+}
+
 const routerRequire = createRequire(
   path.join(root, 'node_modules/expo-router/package.json')
 );
