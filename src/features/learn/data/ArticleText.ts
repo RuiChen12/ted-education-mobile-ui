@@ -1,6 +1,8 @@
+import type { ImageSource } from "expo-image";
 
 export interface TextData {
     header: string;
+    picture?: ImageSource;
     paragraphs: string[];
     key: number;
 };
@@ -8,6 +10,7 @@ export interface TextData {
 export const ArticleText: TextData[] = [
     {
         header: "What is TED?",
+        picture: require("../../../../assets/images/whatistedarticle.jpg"),
         paragraphs: [
             "Thyroid Eye Disease (TED) is an autoimmune condition where the body’s immune system mistakenly attacks and causes inflammation of the muscles and fat around your eyes. This can affect the way your eyes appear, feel, and move.",
             "TED commonly occurs in people who have a history of Graves Disease (hyperthyroidism), though it can also occur in those with Hashimoto’s disease (hypothyroidism) or even those with normal levels.",
@@ -21,6 +24,7 @@ export const ArticleText: TextData[] = [
     },
     {
         header: "Lifestyle Considerations",
+        picture: require("../../../../assets/images/lifestyle-image.jpg"),
         paragraphs: [
             "Smoking cessation",
             "Exercise and healthy diet",
@@ -30,6 +34,7 @@ export const ArticleText: TextData[] = [
     },
     {
         header: "TED Support Groups",
+        picture: require("../../../../assets/images/support-groups-image.jpg"),
         paragraphs: [
             "Grave’s Disease and Thyroid Foundation (GDATF):",
             "https://gdatf.org/",
@@ -44,6 +49,7 @@ export const ArticleText: TextData[] = [
     },
     {
         header: "Treatment Options",
+        picture: require("../../../../assets/images/active-vs-inactive-image.jpg"),
         paragraphs: [
             "Supporting your Thyroid:",
             "Thyroidectomy vs. Radioactive Iodine:",
@@ -72,6 +78,7 @@ export const ArticleText: TextData[] = [
     },
     {
         header: "Specialties Treating TED",
+        picture: require("../../../../assets/images/risk-factors-image.jpg"),
         paragraphs: [
             "Endocrinologists:\nAnna Lo\nCindy Pau\nEric Lee\nAlan Parsa\nKamonkiat Wirunsawanya(HPH)\nLink: https://www.endocrine.org/patient-engagement/find-an-endocrinologist-directory",
             "Adult Strabismus Specialists:\nDavid Young\nRupa Wong\nPeggy Liao\nLink: ​​https://www.aapos.org/find-a-doctor",

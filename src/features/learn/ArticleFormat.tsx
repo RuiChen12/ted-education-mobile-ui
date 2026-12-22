@@ -1,4 +1,5 @@
 import { Alert, Text, View, ScrollView, TextInput, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { useLanguage as useLocale10 } from '@/i18n/LanguageContext';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -209,6 +210,19 @@ export default function ArticleFormat({ article }: ArticleProps) {
                                 >
                                     {article.header}
                                 </Text>
+                                {article.picture && (
+                                    <Image
+                                        source={article.picture}
+                                        style={{
+                                            width: '100%',
+                                            height: 220,
+                                            borderRadius: 16,
+                                            marginBottom: 20,
+                                        }}
+                                        contentFit="cover"
+                                        accessibilityLabel={`${article.header} article image`}
+                                    />
+                                )}
                                 <View className="flex-row items-center">
                                     <Text
                                         className="text-left text-[20px]"

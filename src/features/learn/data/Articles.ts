@@ -41,7 +41,7 @@ export const Articles: ArticleData[] = [
     },
     {
         key: 4,
-        thumbnail: require('../../../../assets/images/lifestyle-considerations-image.jpg'),
+        thumbnail: require('../../../../assets/images/active-vs-inactive-image.jpg'),
         name: "Treatment Options",
         accessibilityLabel: "Treatment Options",
         description: "Find treatments and medications for TED.",
