@@ -6,6 +6,12 @@ export interface Result { id: string; version: 1; type: Assessments; score?: num
 export interface Results { cas: Result[]; symptom: Result[] }
 export interface Draft { version: 1; choices: (string | null)[]; index: number; reviewing: boolean }
 
+// A date-filtered history may confirm an individual deletion, never a category-wide deletion.
+export function confirmRemovalInScope(id: string | undefined, recentOnly: boolean, confirm: () => void): void {
+  if (!id && recentOnly) return;
+  confirm();
+}
+
 // Never read the old global assessment_results key: ownership cannot be established.
 // New results and drafts use the native OS-protected SecureStore.
 interface Snapshot extends Results { drafts: Partial<Record<Assessments, Draft>> }

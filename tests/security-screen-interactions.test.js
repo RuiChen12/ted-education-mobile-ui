@@ -67,6 +67,7 @@ jest.mock('../src/features/profile/hooks/useGoogleActionChallenge', () => ({
 
 jest.mock('../src/services/authApi', () => ({
   authApi: {
+    requestEmailVerification: jest.fn().mockResolvedValue({}),
     mfaStatus: jest.fn(),
     mfaSetup: jest.fn(),
     mfaEnable: jest.fn(),
@@ -546,6 +547,7 @@ test('unverified email redirects to email verification',
     await press(view, 'Sign in');
 
     await waitFor(() => {
+      expect(authApi.requestEmailVerification).toHaveBeenCalledWith('test@example.invalid');
       expect(router.replace).toHaveBeenCalledWith({
         pathname: '/(auth)/verify-email',
         params: {
@@ -555,6 +557,21 @@ test('unverified email redirects to email verification',
     });
   }
 );
+
+test('unverified login reports an unsuccessful verification request', async () => {
+  context.login.mockRejectedValue(new ApiError(403, 'Verification required'));
+  authApi.requestEmailVerification.mockRejectedValueOnce(new Error('Network unavailable'));
+  const view = await mount(LoginScreen);
+  await fillLogin(view);
+  await press(view, 'Sign in');
+  await waitFor(() => {
+    expect(authApi.requestEmailVerification).toHaveBeenCalledWith('test@example.invalid');
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: '/(auth)/verify-email',
+      params: { email: 'test@example.invalid', requestFailed: '1' },
+    });
+  });
+});
 
 test.each([
   [new Error('Invalid credentials'), 'Invalid credentials'],

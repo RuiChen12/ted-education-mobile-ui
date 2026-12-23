@@ -110,11 +110,19 @@ describe('Learn search', () => {
 
   test('requires every search word and accepts extra spaces', async () => {
     const view = await mount(LearnSearchScreen);
-    await submitSearch(view, '  TED   SUP  ');
+    await submitSearch(view, '  TED   Community  ');
     expectResults(view, ['/tedsupport']);
     await submitSearch(view, 'TED nonexistentword');
     expectResults(view, []);
     expect(view.getByText('No Results Found')).toBeTruthy();
+  });
+
+  test('searches article tags', async () => {
+    const view = await mount(LearnSearchScreen);
+    await submitSearch(view, 'smoking');
+    expectResults(view, ['/lifestyle']);
+    await submitSearch(view, 'surgery');
+    expectResults(view, ['/treatment']);
   });
 
   test('handles whitespace-only searches, missing matches and clearing the field', async () => {

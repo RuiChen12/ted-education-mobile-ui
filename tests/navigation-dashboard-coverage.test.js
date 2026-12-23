@@ -482,7 +482,7 @@ describe('Basic route contracts', () => {
   });
 
   test.each([
-    [require('../src/app/share').default, 'share'],
+    [require('../src/app/share').default, 'Share With My Doctor'],
     [require('../src/app/(tabs)/track').default, 'Track'],
   ])('basic route displays its expected content', async (
     Component,
@@ -494,6 +494,19 @@ describe('Basic route contracts', () => {
   });
 });
 
+
+describe('Doctor sharing navigation', () => {
+  test('opens assessment and health-record review and returns back', async () => {
+    const ShareScreen = require('../src/app/share').default;
+    const view = await mount(ShareScreen);
+    await press(view, 'Review assessments');
+    expect(router.push).toHaveBeenLastCalledWith('/track/storage/review');
+    await press(view, 'Review health records');
+    expect(router.push).toHaveBeenLastCalledWith('/health/records');
+    await press(view, 'Back');
+    expect(router.back).toHaveBeenCalled();
+  });
+});
 
 describe('Medical Records route contracts', () => {
   test('guest cannot access local health records', async () => {

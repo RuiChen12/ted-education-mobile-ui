@@ -8,7 +8,7 @@ import { sessionGeneration } from '@/services/sessionTokens';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { AccountGate, TrackTitle, TrackText, trackPath } from '@/features/track/TrackUI';
 import { ResultAnswers } from '@/features/track/AssessmentResult';
-import { ResultStorage, type Assessments, type Result, type Results } from '@/features/track/resultstorage';
+import { ResultStorage, confirmRemovalInScope, type Assessments, type Result, type Results } from '@/features/track/resultstorage';
 export default function ResultScreen() { return <AccountGate>{(owner, epoch) => <History owner={owner} epoch={epoch} />}</AccountGate>; }
 function History({ owner, epoch }: { owner: string; epoch: number }) {
   const router = useRouter();
@@ -33,8 +33,10 @@ function History({ owner, epoch }: { owner: string; epoch: number }) {
     return () => { valid = false; active.current = false; sub.remove(); };
   }, [owner, retry, current, router]));
   function confirmRemove(id?: string) {
-    const target = type;
-    Alert.alert(t(id ? 'Delete this result?' : 'Delete results of this type?'), t('This cannot be undone.'), [{ text: t('Cancel'), style: 'cancel' }, { text: t('Delete'), style: 'destructive', onPress: () => { void remove(target, id); } }]);
+    confirmRemovalInScope(id, recentOnly, () => {
+      const target = type;
+      Alert.alert(t(id ? 'Delete this result?' : 'Delete results of this type?'), t(id ? 'This cannot be undone.' : 'All saved results of this type, across all dates, will be deleted. This cannot be undone.'), [{ text: t('Cancel'), style: 'cancel' }, { text: t('Delete'), style: 'destructive', onPress: () => { void remove(target, id); } }]);
+    });
   }
   async function remove(target: Assessments, id?: string) {
     if (!current() || lock.current) return;
@@ -61,7 +63,7 @@ function History({ owner, epoch }: { owner: string; epoch: number }) {
   }
   return <SafeAreaView style={styles.page} edges={['top','bottom']}>
     <FlatList data={records} keyExtractor={r => r.id} contentContainerStyle={styles.content}
-      ListHeaderComponent={<View style={styles.header}><TrackTitle>Assessment History</TrackTitle><AppButton title="Back to Track" variant="secondary" onPress={() => router.dismissTo(trackPath)} /><TrackText>Only records saved by this account on this device are shown. Older unassigned records are not displayed.</TrackText><View style={styles.header}><AppButton title="CAS Assessment" variant={type === 'cas' ? 'primary' : 'secondary'} onPress={() => { setType('cas'); setExpanded(null); }} disabled={busy}/><AppButton title="Symptom Assessment" variant={type === 'symptom' ? 'primary' : 'secondary'} onPress={() => { setType('symptom'); setExpanded(null); }} disabled={busy}/></View><AppButton title={recentOnly ? 'Show all dates' : 'Show last 30 days'} variant="secondary" disabled={busy} onPress={() => {setRecentCutoff(recentOnly ? null : Date.now() - 30 * 86400000); setExpanded(null);}} />{type === 'cas' && trend.length > 1 && <View style={styles.card}><TrackTitle>Recent self-reported scores</TrackTitle>{trend.map(r=><TrackText key={r.id}>{`${new Date(r.date).toLocaleDateString()}: ${r.score}/${r.answers.length}`}</TrackText>)}</View>}{(results?.[type].length ?? 0) > 0 && <AppButton title="Delete results of this type" variant="secondary" disabled={busy} onPress={() => confirmRemove()} />}</View>}
+      ListHeaderComponent={<View style={styles.header}><TrackTitle>Assessment History</TrackTitle><AppButton title="Back to Track" variant="secondary" onPress={() => router.dismissTo(trackPath)} /><TrackText>Only records saved by this account on this device are shown. Older unassigned records are not displayed.</TrackText><View style={styles.header}><AppButton title="CAS Assessment" variant={type === 'cas' ? 'primary' : 'secondary'} onPress={() => { setType('cas'); setExpanded(null); }} disabled={busy}/><AppButton title="Symptom Assessment" variant={type === 'symptom' ? 'primary' : 'secondary'} onPress={() => { setType('symptom'); setExpanded(null); }} disabled={busy}/></View><AppButton title={recentOnly ? 'Show all dates' : 'Show last 30 days'} variant="secondary" disabled={busy} onPress={() => {setRecentCutoff(recentOnly ? null : Date.now() - 30 * 86400000); setExpanded(null);}} />{type === 'cas' && trend.length > 1 && <View style={styles.card}><TrackTitle>Recent self-reported scores</TrackTitle>{trend.map(r=><TrackText key={r.id}>{`${new Date(r.date).toLocaleDateString()}: ${r.score}/${r.answers.length}`}</TrackText>)}</View>}{!recentOnly && (results?.[type].length ?? 0) > 0 && <AppButton title="Delete results of this type" variant="secondary" disabled={busy} onPress={() => confirmRemove()} />}</View>}
       ListEmptyComponent={error ? <View style={styles.header}><TrackText>Unable to load saved results.</TrackText><AppButton title="Retry" onPress={() => setRetry(n => n+1)} /><AppButton title="Delete all local assessments and drafts" variant="secondary" disabled={busy} onPress={resetDamaged} /></View> : results === null ? <ActivityIndicator accessibilityLabel="Loading results" /> : <TrackText>No saved results yet.</TrackText>}
       renderItem={({ item }) => <View style={styles.card}><TrackText>{new Date(item.date).toLocaleString()}</TrackText>{item.score !== undefined && <TrackText>{`Self-reported score: ${item.score}/${item.answers.length}`}</TrackText>}<AppButton title={expanded === item.id ? 'Hide answers' : 'View answers'} variant="secondary" onPress={() => setExpanded(expanded === item.id ? null : item.id)} />{expanded === item.id && <><ResultAnswers result={item}/><AppButton title="Share result" onPress={() => share(item)} disabled={busy}/><AppButton title="Delete this result" variant="secondary" onPress={() => confirmRemove(item.id)} disabled={busy}/></>}</View>}/>
   </SafeAreaView>;

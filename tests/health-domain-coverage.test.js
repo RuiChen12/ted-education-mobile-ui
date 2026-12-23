@@ -140,6 +140,14 @@ describe('Laboratory reports and trends', () => {
     expect(reports).toEqual([second, first]);
   });
 
+  test('same-day reports have consistent latest value in the list and trend', () => {
+    const newer = report('newer', '2026-01-01', measurement(9));
+    const older = report('older', '2026-01-01', measurement(2));
+    const reports = [newer, older];
+    expect(labs.sortReportsByCollectionDate(reports, 'desc')[0].id).toBe('newer');
+    expect(labs.getMeasurementTrend(reports, 'tsh').at(-1).reportId).toBe('newer');
+  });
+
   test('formats collection dates and preserves invalid strings', () => {
     expect(labs.formatCollectionDate('invalid')).toBe('invalid');
 

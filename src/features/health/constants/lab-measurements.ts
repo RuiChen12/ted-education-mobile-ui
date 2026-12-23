@@ -153,10 +153,10 @@ export function sortReportsByCollectionDate(
     const leftTs = new Date(left.collectedAt).getTime();
     const rightTs = new Date(right.collectedAt).getTime();
 
-    return order === "asc" ? leftTs - rightTs : rightTs - leftTs;
+    return rightTs - leftTs;
   });
 
-  return next;
+  return order === "asc" ? next.reverse() : next;
 }
 
 export function formatCollectionDate(value: string): string {

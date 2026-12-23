@@ -27,6 +27,11 @@ describe('health repository validation boundaries',()=>{
   });
   test.each([null,[],{}, {version:2}])('rejects malformed envelope %#',v=>expect(()=>validateHealth(v)).toThrow('Invalid health data version.'));
   test.each([null,[],{}, {id:''}])('rejects invalid entry %#',v=>expect(()=>validateHealth({...emptyHealth(),imaging:[v]})).toThrow('Invalid health record data.'));
+  test('preserves saved medication names and rejects invalid snapshots',()=>{
+    const valid={...full(),logs:[{...log,medicationName:'Synthetic previous name'}]};
+    expect(validateHealth(valid)).toEqual(valid);
+    expect(()=>validateHealth({...full(),logs:[{...log,medicationName:7}]})).toThrow('Invalid health record data.');
+  });
   test('rejects missing collection, duplicated occurrences and orphaned logs',()=>{
     expect(()=>validateHealth({...emptyHealth(),labs:null})).toThrow();
     expect(()=>validateHealth({...full(),logs:[{...log,scheduledOccurrenceId:'same'},{...log,id:'l2',scheduledOccurrenceId:'same'}]})).toThrow('Invalid linked health record.');

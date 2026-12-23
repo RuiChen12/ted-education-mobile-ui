@@ -10,6 +10,7 @@ type MedicationDoseCardProps = {
   scheduledOccurrenceId: string;
   scheduledAt: string;
   isTaken: boolean;
+  disabled?: boolean;
   onMarkTaken: (scheduledOccurrenceId: string) => void;
   onUndoTaken: (scheduledOccurrenceId: string) => void;
 };
@@ -19,6 +20,7 @@ export default function MedicationDoseCard({
   scheduledOccurrenceId,
   scheduledAt,
   isTaken,
+  disabled = false,
   onMarkTaken,
   onUndoTaken,
 }: MedicationDoseCardProps) {
@@ -39,6 +41,8 @@ export default function MedicationDoseCard({
       >{`Scheduled: ${formatTimeForDisplay(timeKey)}`}</Text>
 
       <Pressable
+        disabled={disabled}
+        accessibilityState={{disabled}}
         onPress={() =>
           isTaken
             ? onUndoTaken(scheduledOccurrenceId)
@@ -101,6 +105,6 @@ const styles = StyleSheet.create({
   },
   actionText: {
     ...theme.typography.caption,
-    color: theme.colors.background,
+    color: "#1F2933",
   },
 });

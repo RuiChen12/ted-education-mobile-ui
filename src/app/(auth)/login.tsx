@@ -10,6 +10,7 @@ import { AppText as Text } from '../../components/ui/AppText';
 import { useAccessibility } from '../../contexts/AccessibilityContext';
 import { theme } from '../../constants/theme';
 import { ApiError } from '../../services/apiClient';
+import { authApi } from '../../services/authApi';
 
 const C = theme.colors;
 export default function LoginScreen() {
@@ -38,9 +39,16 @@ export default function LoginScreen() {
       router.replace((next === 'mfa' ? '/(auth)/verify-2fa' : next === 'onboarding' ? '/(setup)/your-name' : '/(tabs)/home') as never);
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
+        const normalizedEmail = email.trim().toLowerCase();
+        let requestFailed = false;
+        try {
+          await authApi.requestEmailVerification(normalizedEmail);
+        } catch {
+          requestFailed = true;
+        }
         router.replace({
           pathname: '/(auth)/verify-email',
-          params: { email: email.trim().toLowerCase() },
+          params: { email: normalizedEmail, ...(requestFailed ? {requestFailed: '1'} : {}) },
         } as never);
         return;
       }

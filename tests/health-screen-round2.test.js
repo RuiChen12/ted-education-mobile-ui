@@ -146,6 +146,24 @@ describe('Health screen durable operation contracts',()=>{
     await press(v,'Delete medication record');expect(mockStore.data.medications).toHaveLength(1);
     await confirm();expect(mockStore.data.medications).toEqual([]);expect(mockStore.data.logs).toEqual([]);
   });
+  test('editing a medication preserves historical names and does not resurrect a removed medication', async()=>{
+    const other={...med,id:'other',name:'Other medication'};
+    const historical={...log,id:'older',medicationName:'Previous name'};
+    const unrelated={...log,id:'unrelated',patientMedicationId:'other'};
+    mockStore.data.medications=[med,other];
+    mockStore.data.logs=[log,historical,unrelated];
+    const v=await mount(Medications);
+    await press(v,'My Medications'); await press(v,'Edit');
+    await submit('medForm',{...med,name:'Renamed'});
+    expect(mockStore.data.logs).toEqual([{...log,medicationName:med.name},historical,unrelated]);
+    expect(mockStore.data.medications[0].name).toBe('Renamed');
+    await press(v,'Edit');
+    mockStore.mode='race';
+    mockStore.concurrent={...emptyHealth(),medications:[other],logs:[unrelated]};
+    await submit('medForm',{...med,name:'Must not reappear'});
+    expect(mockStore.data.medications).toEqual([other]);
+    expect(mockStore.data.logs).toEqual([unrelated]);
+  });
   test('medication foreground and background transitions refresh only safely',async()=>{
     const listeners=jest.spyOn(AppState,'addEventListener').mockImplementation(()=>({remove:jest.fn()}));
     const v=await mount(Medications);

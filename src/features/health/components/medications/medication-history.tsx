@@ -108,7 +108,7 @@ export default function MedicationHistory({
               return (
                 <AppCard key={log.id} style={styles.logCard}>
                   <Text style={styles.logName}>
-                    {medication?.name ?? "Medication"}
+                    {log.medicationName ?? medication?.name ?? "Medication"}
                   </Text>
                   <Text
                     style={styles.logMeta}
