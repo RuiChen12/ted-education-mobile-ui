@@ -11,6 +11,7 @@ import {
 } from "@/features/health/constants/medications";
 import { theme } from "@/constants/theme";
 import {
+  getCandidateOccurrencesForMedicationDate,
   isValidDateKey,
   isValidTimeKey,
   type ScheduledOccurrence,
@@ -20,7 +21,7 @@ type MedicationLogModalProps = {
   visible: boolean;
   medication: PatientMedication;
   existingLogs: MedicationLog[];
-  scheduledOccurrences: ScheduledOccurrence[];
+  scheduledOccurrences?: ScheduledOccurrence[];
   onCancel: () => void;
   onSave: (log: MedicationLog) => void;
 };
@@ -45,7 +46,7 @@ export default function MedicationLogModal({
   visible,
   medication,
   existingLogs,
-  scheduledOccurrences,
+  scheduledOccurrences: suppliedOccurrences,
   onCancel,
   onSave,
 }: MedicationLogModalProps) {
@@ -70,6 +71,14 @@ export default function MedicationLogModal({
   const [errors, setErrors] = useState<MedicationLogErrors>({});
   const [occurrenceMenuOpen, setOccurrenceMenuOpen] = useState(false);
 
+  const scheduledOccurrences = useMemo(() => {
+    const date = values.date.trim();
+    if (!isValidDateKey(date)) return [];
+    return suppliedOccurrences
+      ? suppliedOccurrences.filter(o => o.scheduledAt.slice(0, 10) === date)
+      : getCandidateOccurrencesForMedicationDate([medication], medication.id, date);
+  }, [values.date, medication, suppliedOccurrences]);
+
   const selectedOccurrence = useMemo(() => {
     return (
       scheduledOccurrences.find(
@@ -85,6 +94,7 @@ export default function MedicationLogModal({
     setValues((current) => ({
       ...current,
       [key]: value,
+      ...(key === "date" ? { selectedOccurrenceId: "" } : {}),
     }));
   }
 
@@ -115,6 +125,9 @@ export default function MedicationLogModal({
       nextErrors.unit = "Dose unit is required.";
     }
 
+    if (values.selectedOccurrenceId && !selectedOccurrence) {
+      nextErrors.duplicate = "Select a scheduled occurrence for the recorded date.";
+    }
     if (values.selectedOccurrenceId) {
       const duplicate = existingLogs.some(
         (log) => log.scheduledOccurrenceId === values.selectedOccurrenceId,
@@ -144,6 +157,7 @@ export default function MedicationLogModal({
     const nextLog: MedicationLog = {
       id: newHealthId("log"),
       patientMedicationId: medication.id,
+      medicationName: medication.name,
       scheduledOccurrenceId: selectedOccurrence?.id || undefined,
       scheduledAt: selectedOccurrence?.scheduledAt || undefined,
       takenAt,

@@ -23,7 +23,7 @@ jest.mock('../src/components/ui/AppText',()=>({AppText:require('react-native').T
 const React = require('react');
 const {Alert, BackHandler, Share} = require('react-native');
 const {act,fireEvent,render,waitFor} = require('@testing-library/react-native');
-const {ResultStorage:s} = require('../src/features/track/resultstorage');
+const {ResultStorage:s,confirmRemovalInScope} = require('../src/features/track/resultstorage');
 const {makeResult} = require('../src/features/track/assessmentModel');
 const Flow = require('../src/features/track/AssessmentFlow').default;
 const Landing = require('../src/features/track/AssessmentLanding').default;
@@ -180,6 +180,8 @@ describe('assessment edge workflows',()=>{
     expect(view.getAllByText('View answers')).toHaveLength(2);
     await press(view,'Show last 30 days');
     await waitFor(()=>expect(view.getAllByText('View answers')).toHaveLength(1));
+    expect(view.queryByText('Delete results of this type')).toBeNull();
+    expect((await s.getAll(owner)).cas).toHaveLength(2);
     await press(view,'Show all dates'); await waitFor(()=>expect(view.getAllByText('View answers')).toHaveLength(2));
     await press(view,'Symptom Assessment'); await waitFor(()=>expect(view.getAllByText('View answers')).toHaveLength(1));
     await press(view,'View answers'); await press(view,'Share result');
@@ -190,6 +192,18 @@ describe('assessment edge workflows',()=>{
     expect((await s.getAll(owner)).cas).toHaveLength(2);
     await press(view,'CAS Assessment'); await text(view,'Recent self-reported scores');
     await press(view,'Back to Track'); expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/track');
+  });
+});
+
+describe('history deletion scope',()=>{
+  test('filtered history refuses category-wide deletion while allowing individual deletion',()=>{
+    const confirm=jest.fn();
+    confirmRemovalInScope(undefined,true,confirm);
+    expect(confirm).not.toHaveBeenCalled();
+    confirmRemovalInScope('recent-id',true,confirm);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirmRemovalInScope(undefined,false,confirm);
+    expect(confirm).toHaveBeenCalledTimes(2);
   });
 });
 

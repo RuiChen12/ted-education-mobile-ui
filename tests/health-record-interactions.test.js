@@ -264,6 +264,28 @@ async function expectText(view, value) {
   expect(await view.findByText(value)).toBeTruthy();
 }
 
+test('backdated dose does not complete today and prior name is preserved', async () => {
+  mockPatientMedications.push(medication());
+  const view = await mount(MedicationsScreen);
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  await press(view, 'My Medications');
+  await press(view, 'Log Dose');
+  await select(view, 'None', toLocalDateKey(now) + ' 08:00:00');
+  await fill(view, 'Date taken (YYYY-MM-DD)', toLocalDateKey(yesterday));
+  await fill(view, 'Time taken (HH:MM)', '08:00');
+  await select(view, 'None', toLocalDateKey(yesterday) + ' 08:00:00');
+  await press(view, 'Save Dose');
+  await expectText(view, 'Taken today: 0 of 1');
+  await press(view, 'Edit');
+  await fill(view, 'Custom medication name', 'Changed Name');
+  await press(view, 'Save Medication');
+  await press(view, 'History');
+  await expectText(view, 'Synthetic Medication');
+  expect(view.queryByText('Changed Name')).toBeNull();
+});
+
 async function medForm(overrides = {}) {
   const onSave = jest.fn();
   const onCancel = jest.fn();
@@ -969,6 +991,7 @@ test('manual medication log stores normalized timestamp and notes',
 test('dose record can be associated with a scheduled occurrence',
   async () => {
     const { view, onSave } = await logForm();
+    await fill(view, 'Date taken (YYYY-MM-DD)', '2020-02-01');
 
     await select(
       view, 'None', '2020-02-01 08:00:00'
@@ -994,6 +1017,7 @@ test('duplicate scheduled dose is rejected',
         }),
       ],
     });
+    await fill(view, 'Date taken (YYYY-MM-DD)', '2020-02-01');
 
     await select(
       view, 'None', '2020-02-01 08:00:00'
@@ -1021,6 +1045,19 @@ test('duplicate scheduled dose is rejected',
     );
   }
 );
+
+test('a selected dose that disappears from the schedule cannot be saved', async () => {
+  const onSave = jest.fn();
+  const props = {visible:true, medication:medication(), scheduledOccurrences:[occurrence()], existingLogs:[], onSave, onCancel:jest.fn()};
+  const view = await mount(MedicationLog, props);
+  await fill(view, 'Date taken (YYYY-MM-DD)', '2020-02-01');
+  await select(view, 'None', '2020-02-01 08:00:00');
+  const Workspace = require('../src/features/health/storage/HealthWorkspace').HealthWorkspace;
+  await view.rerender(React.createElement(Workspace,null,React.createElement(MedicationLog,{...props,scheduledOccurrences:[]})));
+  await press(view, 'Save Dose');
+  await expectText(view, 'Select a scheduled occurrence for the recorded date.');
+  expect(onSave).not.toHaveBeenCalled();
+});
 
 test('cancelling dose entry preserves existing records',
   async () => {
@@ -1162,6 +1199,21 @@ test.each([false, true])(
     expect(other).not.toHaveBeenCalled();
   }
 );
+
+test('scheduled dose card ignores a press while a save is in progress', async () => {
+  const onMarkTaken = jest.fn();
+  const onUndoTaken = jest.fn();
+  const view = await mount(MedicationDoseCard, {
+    medication:medication(), scheduledOccurrenceId:'occurrence-a',
+    scheduledAt:'2020-02-01T08:00:00', isTaken:false, disabled:true,
+    onMarkTaken, onUndoTaken,
+  });
+  const button = view.getByRole('button', {name:'Mark dose as taken'});
+  expect(button.props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(button);
+  expect(onMarkTaken).not.toHaveBeenCalled();
+  expect(onUndoTaken).not.toHaveBeenCalled();
+});
 
 function historyProps(overrides = {}) {
   return {

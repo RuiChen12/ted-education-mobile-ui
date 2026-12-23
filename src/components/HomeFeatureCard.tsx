@@ -47,7 +47,7 @@ const HomeFeatureCard = (props: HomeFeatureCardProps) => {
                       style={{
                         fontFamily: 'Georgia',
                         fontWeight: '200',
-                        color: '#618FA7',
+                        color: '#294A60',
                       }}
                     >
                       {props.description}

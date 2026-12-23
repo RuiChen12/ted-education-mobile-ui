@@ -18,7 +18,7 @@ export default function LearnSearchScreen() {
   const ignorewords = ['this', 'of', 'it', 'the', 'and', 'an', 'your', 'can', 'is', 'in', 'or', 'a', 'as', 'at', 'for', 'to', 'by', 'be', 'are', 'you'];
   const words = submittedQuery.toLowerCase().split(/\s+/).filter((word) => Boolean(word) && !ignorewords.includes(word));
   const matching = Articles.filter((article) => {
-    const searchTerms = `${article.name} ${article.description}`
+    const searchTerms = `${article.name} ${article.description} ${article.tags.join(" ")}`
       .toLowerCase()
       .split(/\s+/);
     return words.every((word) =>

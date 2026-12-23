@@ -41,6 +41,7 @@ export type PatientMedication = {
 export type MedicationLog = {
   id: string;
   patientMedicationId: string;
+  medicationName?: string;
   scheduledOccurrenceId?: string;
   scheduledAt?: string;
   takenAt: string;

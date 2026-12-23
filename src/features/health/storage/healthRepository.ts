@@ -44,7 +44,7 @@ function validEntry(key: Collection, item: unknown): boolean {
       const schedule = (s.type === 'daily' && times) || (s.type === 'weekly' && times && Array.isArray(s.days) && s.days.length > 0 && s.days.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) || s.type === 'as-needed' || (s.type === 'custom' && string(s.instructions));
       return !!schedule && string(item.name) && positive(item.dose) && string(item.unit) && validDate(item.startDate) && typeof item.isActive === 'boolean' && typeof item.remindersEnabled === 'boolean' && (item.endDate === undefined || validDate(item.endDate)) && optionalString(item.notes);
     }
-    case 'logs': return string(item.patientMedicationId) && validTimestamp(item.takenAt) && positive(item.dose) && string(item.unit) && (item.scheduledAt === undefined || validTimestamp(item.scheduledAt)) && optionalString(item.scheduledOccurrenceId) && optionalString(item.notes);
+    case 'logs': return optionalString(item.medicationName) && string(item.patientMedicationId) && validTimestamp(item.takenAt) && positive(item.dose) && string(item.unit) && (item.scheduledAt === undefined || validTimestamp(item.scheduledAt)) && optionalString(item.scheduledOccurrenceId) && optionalString(item.notes);
     case 'treatments': return string(item.name) && validDate(item.startDate) && ['ongoing','completed','discontinued'].includes(String(item.status)) && (item.endDate === undefined || validDate(item.endDate)) && (item.expectedEndDate === undefined || validDate(item.expectedEndDate));
     case 'notes': return string(item.patientTreatmentId) && validDate(item.date) && string(item.notes);
   }

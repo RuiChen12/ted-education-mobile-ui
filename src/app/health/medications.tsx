@@ -19,7 +19,6 @@ import { useHealthCollection, useHealthWorkspace } from "@/features/health/stora
 import { newHealthId } from "@/features/health/storage/healthRepository";
 import { AppText as Text } from "@/components/ui/AppText";
 import {
-  getCandidateOccurrencesForMedicationDate,
   getScheduledOccurrencesForDate,
   getTodayOverview,
   hasLogForOccurrence,
@@ -33,7 +32,7 @@ export default function MedicationsScreen() {
 
   const [medications, setMedications] = useHealthCollection("medications");
   const [logs, setLogs] = useHealthCollection("logs");
-  const { update } = useHealthWorkspace();
+  const { update, busy } = useHealthWorkspace();
   const [selectedView, setSelectedView] = useState<MedicationsView>("today");
   const [historyFilterMedicationId, setHistoryFilterMedicationId] = useState<
     string | "all"
@@ -93,11 +92,16 @@ export default function MedicationsScreen() {
   async function saveMedication(nextMedication: PatientMedication) {
     nextMedication = {...nextMedication, remindersEnabled:false};
     if (formMode === "edit") {
-      if (!await setMedications((current) =>
-        current.map((item) =>
-          item.id === nextMedication.id ? nextMedication : item,
-        ),
-      )) return;
+      if (!await update(old => {
+        const previous = old.medications.find(item => item.id === nextMedication.id);
+        if (!previous) return old;
+        return {
+          ...old,
+          medications: old.medications.map(item => item.id === nextMedication.id ? nextMedication : item),
+          logs: old.logs.map(log => log.patientMedicationId === previous.id && !log.medicationName
+            ? {...log, medicationName: previous.name} : log),
+        };
+      })) return;
       setFormVisible(false);
       return;
     }
@@ -127,6 +131,7 @@ export default function MedicationsScreen() {
     const nextLog: MedicationLog = {
       id: newHealthId("log"),
       patientMedicationId: occurrence.patientMedicationId,
+      medicationName: medications.find(m => m.id === occurrence.patientMedicationId)?.name,
       scheduledOccurrenceId: occurrence.id,
       scheduledAt: occurrence.scheduledAt,
       takenAt: new Date().toISOString(),
@@ -264,6 +269,7 @@ export default function MedicationsScreen() {
                     scheduledOccurrenceId={occurrence.id}
                     scheduledAt={occurrence.scheduledAt}
                     isTaken={hasLogForOccurrence(logs, occurrence.id)}
+                    disabled={busy}
                     onMarkTaken={markOccurrenceTaken}
                     onUndoTaken={undoOccurrenceTaken}
                   />
@@ -358,11 +364,6 @@ export default function MedicationsScreen() {
           visible={logModalVisible}
           medication={selectedMedication}
           existingLogs={logs}
-          scheduledOccurrences={getCandidateOccurrencesForMedicationDate(
-            medications,
-            selectedMedication.id,
-            todayKey,
-          )}
           onCancel={() => setLogModalVisible(false)}
           onSave={saveManualLog}
         />
